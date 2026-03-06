@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Weather App</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-light">
+    <!-- Background Animation Container -->
+    <div id="bg-animation" class="bg-animation default-bg"></div>
+    
+    <div class="app-container">
+        <!-- Header Controls -->
+        <header class="top-nav">
+            <div class="logo">
+                <i class="fa-solid fa-cloud-sun"></i>
+                <h2>WeatherScope</h2>
+            </div>
+            <div class="controls">
+                <button id="unit-toggle" class="glass-btn" title="Toggle Celsius/Fahrenheit">°C</button>
+                <button id="theme-toggle" class="glass-btn" title="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search Bar -->
+        <section class="search-section">
+            <div class="search-box glass-panel">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="city-input" placeholder="Search for a city...">
+                <button id="search-btn" class="action-btn">Search</button>
+            </div>
+            <button id="location-btn" class="glass-btn action-btn location-btn" title="Use Current Location">
+                <i class="fa-solid fa-location-crosshairs"></i>
+            </button>
+        </section>
+
+        <!-- Loader -->
+        <div id="loader" class="loader-container hidden">
+            <div class="loader"></div>
+            <p>Fetching weather...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-message" class="error-message hidden glass-panel">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="error-text">City not found. Please try again.</span>
+        </div>
+
+        <!-- Main Weather Content -->
+        <main id="weather-content" class="weather-content hidden">
+            <!-- Current Weather Card -->
+            <section class="current-weather glass-panel fade-in">
+                <div class="weather-header">
+                    <div class="location-info">
+                        <h1 id="location-name">--</h1>
+                        <p id="current-date-time">--</p>
+                    </div>
+                </div>
+
+                <div class="weather-body">
+                    <div class="temp-container">
+                        <div class="weather-icon-wrapper floating">
+                            <img id="weather-icon" src="" alt="Weather Icon">
+                        </div>
+                        <div class="temperature">
+                            <span id="temp-value" class="counter">--</span>
+                            <span class="unit">°</span><span id="temp-unit" class="unit-type">C</span>
+                        </div>
+                    </div>
+                    <div class="condition-container">
+                        <h2 id="weather-condition">--</h2>
+                        <p>Feels like <span id="feels-like">--</span>°<span class="unit-type">C</span></p>
+                    </div>
+                </div>
+
+                <!-- Weather Details Grid -->
+                <div class="details-grid">
+                    <div class="detail-card">
+                        <i class="fa-solid fa-droplet detail-icon"></i>
+                        <div class="detail-info">
+                            <span class="detail-label">Humidity</span>
+                            <span class="detail-value" id="humidity">--%</span>
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <i class="fa-solid fa-wind detail-icon"></i>
+                        <div class="detail-info">
+                            <span class="detail-label">Wind Speed</span>
+                            <span class="detail-value" id="wind-speed">--</span>
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <i class="fa-solid fa-gauge-high detail-icon"></i>
+                        <div class="detail-info">
+                            <span class="detail-label">Pressure</span>
+                            <span class="detail-value" id="pressure">-- hPa</span>
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <i class="fa-solid fa-sun-plant-wilt detail-icon"></i>
+                        <div class="detail-info">
+                            <span class="detail-label">Sunrise / Sunset</span>
+                            <div class="sun-times">
+                                <span id="sunrise">--</span>
+                                <span>-</span>
+                                <span id="sunset">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5-Day Forecast Section -->
+            <section class="forecast glass-panel slide-up">
+                <h3>5-Day Forecast</h3>
+                <div class="forecast-grid" id="forecast-container">
+                    <!-- Dynamic forecast items injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
