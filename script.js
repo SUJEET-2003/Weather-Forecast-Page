@@ -1,16 +1,16 @@
-// NOTE: OpenWeatherMap requires an API key to work. 
-// Replace 'YOUR_API_KEY_HERE' with your actual API key.
+
 const API_KEY = 'a4b5c59683f8f13b62c7750bc4411e3b';
 const BASE_URL = 'https://api.openweathermap.org/data/2.5';
 
-// State Management
-let currentUnit = 'metric'; // 'metric' for Celsius, 'imperial' for Fahrenheit
+
+let currentUnit = 'metric'; 
 let isDarkMode = false;
 let currentWeatherData = null;
 
-// DOM Elements
+
 const cityInput = document.getElementById('city-input');
 const searchBtn = document.getElementById('search-btn');
+const suggestionsList = document.getElementById('suggestions-list');
 const locationBtn = document.getElementById('location-btn');
 const unitToggle = document.getElementById('unit-toggle');
 const themeToggle = document.getElementById('theme-toggle');
@@ -19,25 +19,26 @@ const errorMessage = document.getElementById('error-message');
 const weatherContent = document.getElementById('weather-content');
 const bgAnimation = document.getElementById('bg-animation');
 
-// --- Initialization ---
+
 document.addEventListener('DOMContentLoaded', () => {
-    // Check system preference for dark mode
+    
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         toggleTheme();
     }
     
-    // Start real-time clock
+  
     setInterval(updateDateTime, 1000);
 
-    // Fetch default location on load
+  
     fetchWeatherByCity('London');
 });
 
-// --- Event Listeners ---
+
 searchBtn.addEventListener('click', () => {
     const city = cityInput.value.trim();
     if (city) {
         fetchWeatherByCity(city);
+        if (suggestionsList) suggestionsList.classList.add('hidden');
     }
 });
 
@@ -46,7 +47,72 @@ cityInput.addEventListener('keypress', (e) => {
         const city = cityInput.value.trim();
         if (city) {
             fetchWeatherByCity(city);
+            if (suggestionsList) suggestionsList.classList.add('hidden');
         }
+    }
+});
+
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+const getSuggestions = debounce(async (query) => {
+    if (!query) {
+        if (suggestionsList) suggestionsList.classList.add('hidden');
+        return;
+    }
+    
+    if (API_KEY === 'YOUR_API_KEY_HERE') return;
+
+    try {
+        const res = await fetch(`${BASE_URL.replace('/data/2.5', '')}/geo/1.0/direct?q=${query}&limit=5&appid=${API_KEY}`);
+        const data = await res.json();
+        
+        if (!suggestionsList) return;
+        suggestionsList.innerHTML = '';
+        
+        if (data.length === 0) {
+            suggestionsList.classList.add('hidden');
+            return;
+        }
+
+        data.forEach(location => {
+            const li = document.createElement('li');
+            li.className = 'suggestion-item';
+            const stateText = location.state ? `${location.state}, ` : '';
+            li.innerHTML = `<i class="fa-solid fa-location-dot"></i> <span>${location.name}, ${stateText}${location.country}</span>`;
+            
+            li.addEventListener('click', (e) => {
+                e.stopPropagation();
+                cityInput.value = location.name;
+                suggestionsList.classList.add('hidden');
+                fetchWeatherByCoords(location.lat, location.lon, location.name);
+            });
+            
+            suggestionsList.appendChild(li);
+        });
+        
+        suggestionsList.classList.remove('hidden');
+    } catch (error) {
+        console.error("Error fetching suggestions:", error);
+    }
+}, 300);
+
+cityInput.addEventListener('input', (e) => {
+    getSuggestions(e.target.value.trim());
+});
+
+document.addEventListener('click', (e) => {
+    if (suggestionsList && !cityInput.contains(e.target) && !suggestionsList.contains(e.target)) {
+        suggestionsList.classList.add('hidden');
     }
 });
 
@@ -70,21 +136,21 @@ unitToggle.addEventListener('click', () => {
     currentUnit = currentUnit === 'metric' ? 'imperial' : 'metric';
     unitToggle.textContent = currentUnit === 'metric' ? '°C' : '°F';
     
-    // Update all unit labels
+    
     document.querySelectorAll('.unit-type').forEach(el => {
         el.textContent = currentUnit === 'metric' ? 'C' : 'F';
     });
     
-    // Reload data if available
+   
     if (currentWeatherData) {
-        // We use the coords from current data to refetch to ensure accuracy
-        fetchWeatherByCoords(currentWeatherData.coord.lat, currentWeatherData.coord.lon);
+        
+        fetchWeatherByCoords(currentWeatherData.coord.lat, currentWeatherData.coord.lon, currentWeatherData.name);
     }
 });
 
 themeToggle.addEventListener('click', toggleTheme);
 
-// --- Functions ---
+
 function toggleTheme() {
     isDarkMode = !isDarkMode;
     document.body.classList.toggle('theme-dark', isDarkMode);
@@ -121,7 +187,7 @@ async function fetchWeatherByCity(city) {
     }
 }
 
-async function fetchWeatherByCoords(lat, lon) {
+async function fetchWeatherByCoords(lat, lon, customName = null) {
     if (API_KEY === 'YOUR_API_KEY_HERE') {
         showError("Please set your OpenWeatherMap API key in script.js");
         return;
@@ -136,6 +202,10 @@ async function fetchWeatherByCoords(lat, lon) {
         const forecastRes = await fetch(`${BASE_URL}/forecast?lat=${lat}&lon=${lon}&units=${currentUnit}&appid=${API_KEY}`);
         const forecastData = await forecastRes.json();
         
+        if (customName) {
+            currentData.name = customName;
+        }
+        
         updateUI(currentData, forecastData);
     } catch (error) {
         showError(error.message);
@@ -148,7 +218,7 @@ function updateUI(currentData, forecastData) {
     hideError();
     weatherContent.classList.remove('hidden');
     
-    // Animate numbers
+    
     animateValue("temp-value", parseFloat(document.getElementById("temp-value").innerText) || 0, Math.round(currentData.main.temp), 1000);
     
     document.getElementById('location-name').textContent = `${currentData.name}, ${currentData.sys.country}`;
@@ -158,7 +228,7 @@ function updateUI(currentData, forecastData) {
     
     document.getElementById('humidity').textContent = `${currentData.main.humidity}%`;
     
-    // Wind speed conversion based on unit
+    
     const windSpeedStr = currentUnit === 'metric' 
         ? `${currentData.wind.speed.toFixed(1)} m/s` 
         : `${currentData.wind.speed.toFixed(1)} mph`;
@@ -166,12 +236,12 @@ function updateUI(currentData, forecastData) {
     
     document.getElementById('pressure').textContent = `${currentData.main.pressure} hPa`;
     
-    // Icon
+    
     const iconCode = currentData.weather[0].icon;
     document.getElementById('weather-icon').src = `https://openweathermap.org/img/wn/${iconCode}@4x.png`;
     
-    // Sunrise/Sunset time based on timezone offset
-    const timezoneOffset = currentData.timezone; // in seconds
+    
+    const timezoneOffset = currentData.timezone;
     document.getElementById('sunrise').textContent = formatUnixTime(currentData.sys.sunrise, timezoneOffset);
     document.getElementById('sunset').textContent = formatUnixTime(currentData.sys.sunset, timezoneOffset);
     
@@ -184,10 +254,10 @@ function updateForecast(forecastData) {
     const container = document.getElementById('forecast-container');
     container.innerHTML = '';
     
-    // Filter to get 1 reading per day (around 12:00 PM)
+   
     const dailyData = forecastData.list.filter(item => item.dt_txt.includes('12:00:00'));
     
-    // If not enough 12:00PM data, fallback to first 5 items with distinct days
+    
     let daysToUse = dailyData;
     if (dailyData.length < 5) {
         daysToUse = [];
@@ -224,10 +294,10 @@ function updateForecast(forecastData) {
 }
 
 function updateBackground(condition, iconCode) {
-    bgAnimation.className = 'bg-animation'; // reset
-    bgAnimation.innerHTML = ''; // Clear previous effects
+    bgAnimation.className = 'bg-animation'; 
+    bgAnimation.innerHTML = ''; 
     
-    // Check if it's night time
+    
     if (iconCode.includes('n')) {
         bgAnimation.classList.add('night-bg');
         createStars();
@@ -274,9 +344,9 @@ function createClouds() {
         const width = 100 + Math.random() * 200;
         cloud.style.width = `${width}px`;
         cloud.style.height = `${width / 3}px`;
-        cloud.style.top = `${5 + Math.random() * 40}vh`; // Top half of screen
+        cloud.style.top = `${5 + Math.random() * 40}vh`; 
         cloud.style.animationDuration = `${20 + Math.random() * 30}s`;
-        cloud.style.animationDelay = `${-(Math.random() * 30)}s`; // Start partially on screen
+        cloud.style.animationDelay = `${-(Math.random() * 30)}s`; 
         bgAnimation.appendChild(cloud);
     }
 }
@@ -318,11 +388,11 @@ function hideError() {
     errorMessage.classList.add('hidden');
 }
 
-// Utilities
+
 function formatUnixTime(unixTime, timezoneOffsetSeconds) {
-    // Convert to target timezone
+    
     const d = new Date((unixTime + timezoneOffsetSeconds) * 1000);
-    // Since we applied offset manually, we need to extract UTC hours and mins
+    
     let hours = d.getUTCHours();
     const minutes = d.getUTCMinutes();
     const ampm = hours >= 12 ? 'PM' : 'AM';
@@ -334,7 +404,7 @@ function formatUnixTime(unixTime, timezoneOffsetSeconds) {
 function updateDateTime() {
     if (!currentWeatherData) return;
     
-    // Convert current time to target timezone time
+    
     const localTime = new Date().getTime();
     const localOffset = new Date().getTimezoneOffset() * 60000;
     const currentUnixTime = (localTime + localOffset) / 1000 + currentWeatherData.timezone;
@@ -343,7 +413,7 @@ function updateDateTime() {
     
     const options = { weekday: 'long', month: 'short', day: 'numeric' };
     let dateString = d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' }) + ', ';
-    dateString += formatUnixTime(currentUnixTime, 0); // already offset
+    dateString += formatUnixTime(currentUnixTime, 0); 
     
     const currentDateTimeEl = document.getElementById('current-date-time');
     if (currentDateTimeEl) {
@@ -351,14 +421,14 @@ function updateDateTime() {
     }
 }
 
-// Number Counter Animation
+
 function animateValue(id, start, end, duration) {
     if (start === end) return;
     let startTimestamp = null;
     const step = (timestamp) => {
         if (!startTimestamp) startTimestamp = timestamp;
         const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-        // Easing function: easeOutQuart
+       
         const easeProgress = 1 - Math.pow(1 - progress, 4);
         const obj = document.getElementById(id);
         obj.innerHTML = Math.floor(easeProgress * (end - start) + start);
